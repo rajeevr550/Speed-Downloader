@@ -1,0 +1,6 @@
+{
+  "name": "BoltDM",
+  "description": "Fast multi-threaded download manager with real BitTorrent/magnet support, smart browser media sniffer, and resumeable downloads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

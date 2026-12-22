@@ -1,11 +1,55 @@
-<div align="center">
+# BoltDM — Fast Multi-Threaded Download Manager & Torrent Client
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**BoltDM** is a fast, modern Android download manager inspired by 1DM+, built with **Kotlin**, **Jetpack Compose**, **OkHttp multi-threaded segmented engine**, and **libtorrent4j** for real BitTorrent & magnet support.
 
-  <h1>Built with AI Studio</h2>
+---
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Download APK
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+> **Tip:** After pushing this repository to GitHub, GitHub Actions automatically builds the APK and attaches it to the latest **Release**. Replace `YOUR_USERNAME/YOUR_REPO` below with your GitHub username and repository name so the button points straight to your APK.
 
-</div>
+[![Download Latest APK](https://img.shields.io/badge/Download-BoltDM_APK-00E5FF?style=for-the-badge&logo=android&logoColor=white)](https://github.com/YOUR_USERNAME/YOUR_REPO/releases/latest/download/BoltDM.apk)
+
+- **Direct APK Download:** [Download BoltDM.apk (Latest Release)](https://github.com/YOUR_USERNAME/YOUR_REPO/releases/latest/download/BoltDM.apk)
+- **All Versions & Changelogs:** [GitHub Releases](https://github.com/YOUR_USERNAME/YOUR_REPO/releases)
+
+---
+
+## Update Without Uninstalling (In-Place Update)
+
+To make sure Android **updates your already-installed BoltDM app** (instead of installing a duplicate or failing with *"App not installed"*), keep these three rules consistent:
+
+1. **Same `applicationId`** — Never change `applicationId = "com.aistudio.boltdm.kxmpzq"` in `app/build.gradle.kts`.
+2. **Higher `versionCode`** — Increment `versionCode` (e.g., `1` → `2` → `3`) in `app/build.gradle.kts` before building an update.
+3. **Same Signing Key** — Both the installed APK and the new APK must be signed with the exact same keystore:
+   - By default, the GitHub Actions workflow uses the consistent debug signing key (`debug.keystore` / Android debug key) if no release secrets are configured.
+   - For production release signing, add these repository secrets under **Settings → Secrets and variables → Actions**:
+     - `KEYSTORE_BASE64` — Base64 string of your `.jks` keystore
+     - `STORE_PASSWORD` — Keystore password
+     - `KEY_PASSWORD` — Key password
+
+---
+
+## Features
+
+- **Up to 32× Parallel Multi-Threaded HTTP/HTTPS Engine** — Splits supported files into parallel byte ranges using `OkHttp` and offset-based `RandomAccessFile` writes for instant pause/resume with zero merge delay.
+- **Real BitTorrent & Magnet Support (`libtorrent4j`)** — DHT, PeX, LSD, magnet links, `.torrent` file picker, live piece heatmap grid, swarm telemetry (seeds/peers/ratio), and per-file selective download checkboxes.
+- **Live Speed Telemetry & Sparkline** — Real-time aggregate download/upload graph with tabular monospace speed, ETA, peak speed, and global speed limiter.
+- **Smart Browser & Media Sniffer** — Embedded `WebView` that automatically intercepts downloadable links and detects video, audio, archive, PDF, and magnet URLs on the page.
+- **Clipboard Link Detector** — Automatically offers to grab copied HTTP/HTTPS or `magnet:` links when returning to BoltDM.
+- **Background Foreground Service** — Android 14+ compliant `dataSync` service with live notification progress and **Pause All** control.
+- **Auto-Export to Public Downloads** — Completed files are saved cleanly to `Downloads/BoltDM` via `MediaStore` (zero broad storage permissions required).
+
+---
+
+## Build Locally
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+The APK will be generated at:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
