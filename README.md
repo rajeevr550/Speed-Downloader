@@ -22,7 +22,7 @@ To make sure Android **updates your already-installed BoltDM app** (instead of i
 1. **Same `applicationId`** — Never change `applicationId = "com.aistudio.boltdm.kxmpzq"` in `app/build.gradle.kts`.
 2. **Higher `versionCode`** — Increment `versionCode` (e.g., `1` → `2` → `3`) in `app/build.gradle.kts` before building an update.
 3. **Same Signing Key** — Both the installed APK and the new APK must be signed with the exact same keystore:
-   - By default, the GitHub Actions workflow uses the consistent debug signing key (`debug.keystore` / Android debug key) if no release secrets are configured.
+   - By default, the GitHub Actions workflow restores the repo's consistent `debug.keystore` from `debug.keystore.base64` (never generates a random key), so every build matches the AI Studio APK signature for seamless in-place updates.
    - For production release signing, add these repository secrets under **Settings → Secrets and variables → Actions**:
      - `KEYSTORE_BASE64` — Base64 string of your `.jks` keystore
      - `STORE_PASSWORD` — Keystore password

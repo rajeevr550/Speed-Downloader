@@ -25,14 +25,18 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Ensure debug keystore exists for consistent signing
+      - name: Restore consistent debug keystore
         run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkey -v -keystore debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          if [ -f debug.keystore ]; then
+            echo "Using existing debug.keystore"
+          elif [ -f debug.keystore.base64 ]; then
+            tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64"
+          else
+            echo "::error::debug.keystore.base64 not found! Refusing to generate a random key that breaks in-place APK updates."
+            exit 1
           fi
+          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey | head -n 2
 
       - name: Build Release APK (if signing secrets set) or Debug APK
         id: build
@@ -43,7 +47,7 @@ jobs:
         run: |
           chmod +x gradlew
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+            tr -d '\r\n ' <<< "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
             export KEYSTORE_PATH="$(pwd)/my-upload-key.jks"
             ./gradlew :app:assembleRelease
             cp app/build/outputs/apk/release/app-release.apk BoltDM.apk
