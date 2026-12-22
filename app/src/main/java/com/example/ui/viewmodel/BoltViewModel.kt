@@ -345,5 +345,6 @@ class BoltViewModel(application: Application) : AndroidViewModel(application) {
     fun setPex(v: Boolean) = viewModelScope.launch { prefs.updatePex(v) }
     fun setLsd(v: Boolean) = viewModelScope.launch { prefs.updateLsd(v) }
     fun setSeedAfter(v: Boolean) = viewModelScope.launch { prefs.updateSeedAfter(v) }
+    fun setTurboBoost(v: Boolean) = viewModelScope.launch { prefs.updateTurboBoost(v) }
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { prefs.updateThemeMode(mode) }
 }

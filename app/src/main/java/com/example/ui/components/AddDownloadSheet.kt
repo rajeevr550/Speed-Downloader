@@ -236,7 +236,7 @@ fun AddDownloadSheet(
             )
 
             if (!isMagnet) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -248,10 +248,22 @@ fun AddDownloadSheet(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "${state.threadCount} threads",
+                            text = if (state.threadCount >= 24) "${state.threadCount} threads • TURBO" else "${state.threadCount} threads",
                             style = MonoMetricStyle,
                             color = MaterialTheme.colorScheme.primary
                         )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(8 to "8x", 16 to "16x", 24 to "24x", 32 to "32x Turbo").forEach { (count, label) ->
+                            FilterChip(
+                                selected = state.threadCount == count,
+                                onClick = { onThreadsChange(count) },
+                                label = { Text(label) }
+                            )
+                        }
                     }
                     Slider(
                         value = state.threadCount.toFloat(),
@@ -260,7 +272,7 @@ fun AddDownloadSheet(
                         steps = 30
                     )
                     Text(
-                        text = "Higher thread counts accelerate supported HTTP servers up to 32x.",
+                        text = "Turbo work-stealing splits slow chunks dynamically to keep all threads at peak speed.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

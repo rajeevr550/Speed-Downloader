@@ -3,9 +3,45 @@ package com.example.engine
 import com.example.data.model.ProbeResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
+import java.net.InetAddress
+import java.net.Socket
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
+
+/**
+ * Custom SocketFactory enabling TCP_NODELAY and enlarged socket receive buffers
+ * so parallel byte-range downloads saturate high-bandwidth connections.
+ */
+private class TurboSocketFactory : SocketFactory() {
+    private val delegate: SocketFactory = getDefault()
+
+    private fun tune(socket: Socket): Socket {
+        runCatching {
+            socket.tcpNoDelay = true
+            socket.receiveBufferSize = SOCKET_RECV_BUFFER_BYTES
+            socket.sendBufferSize = SOCKET_SEND_BUFFER_BYTES
+        }
+        return socket
+    }
+
+    override fun createSocket(): Socket = tune(delegate.createSocket())
+    override fun createSocket(host: String?, port: Int): Socket = tune(delegate.createSocket(host, port))
+    override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket =
+        tune(delegate.createSocket(host, port, localHost, localPort))
+    override fun createSocket(host: InetAddress?, port: Int): Socket = tune(delegate.createSocket(host, port))
+    override fun createSocket(address: InetAddress?, port: Int, localAddress: InetAddress?, localPort: Int): Socket =
+        tune(delegate.createSocket(address, port, localAddress, localPort))
+
+    companion object {
+        const val SOCKET_RECV_BUFFER_BYTES = 512 * 1024 // 512 KB kernel receive window
+        const val SOCKET_SEND_BUFFER_BYTES = 128 * 1024
+    }
+}
 
 class HttpProbeService(
     private val client: OkHttpClient = defaultHttpClient()
@@ -13,11 +49,11 @@ class HttpProbeService(
     suspend fun probe(rawUrl: String): ProbeResult = withContext(Dispatchers.IO) {
         val url = rawUrl.trim()
         try {
-            // Try HEAD first
             val headReq = Request.Builder()
                 .url(url)
                 .head()
                 .header("User-Agent", USER_AGENT)
+                .header("Accept-Encoding", "identity")
                 .build()
 
             client.newCall(headReq).execute().use { resp ->
@@ -32,7 +68,6 @@ class HttpProbeService(
                     val fileName = cdName ?: Formatters.extractFileNameFromUrl(finalUrl, mime)
                     val cat = Formatters.detectCategory(fileName, mime)
 
-                    // Some servers hide Accept-Ranges on HEAD; confirm via range GET if size > 0
                     val confirmedRanges = if (acceptRanges) {
                         true
                     } else if (length > 1024L) {
@@ -53,12 +88,12 @@ class HttpProbeService(
             // Fall through to GET range probe
         }
 
-        // Fallback: GET with Range: bytes=0-0
         try {
             val rangeReq = Request.Builder()
                 .url(url)
                 .get()
                 .header("User-Agent", USER_AGENT)
+                .header("Accept-Encoding", "identity")
                 .header("Range", "bytes=0-0")
                 .build()
 
@@ -124,6 +159,7 @@ class HttpProbeService(
                 .url(url)
                 .get()
                 .header("User-Agent", USER_AGENT)
+                .header("Accept-Encoding", "identity")
                 .header("Range", "bytes=0-0")
                 .build()
             client.newCall(req).execute().use { it.code == 206 }
@@ -139,15 +175,31 @@ class HttpProbeService(
     }
 
     companion object {
-        const val USER_AGENT = "BoltDM/1.0 (Android; Multi-Thread Download Manager)"
+        const val USER_AGENT = "BoltDM/1.1 Turbo (Android; Multi-Thread Download Engine)"
 
-        fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(35, TimeUnit.SECONDS)
-            .writeTimeout(35, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .retryOnConnectionFailure(true)
-            .build()
+        /**
+         * High-throughput OkHttpClient tuned for up to 32+ parallel connections per host
+         * (default OkHttp caps maxRequestsPerHost at 5, which severely throttles multi-thread DMs).
+         */
+        fun defaultHttpClient(): OkHttpClient {
+            val dispatcher = Dispatcher().apply {
+                maxRequests = 160
+                maxRequestsPerHost = 64
+            }
+            val pool = ConnectionPool(64, 5, TimeUnit.MINUTES)
+            return OkHttpClient.Builder()
+                .dispatcher(dispatcher)
+                .connectionPool(pool)
+                .socketFactory(TurboSocketFactory())
+                .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .callTimeout(0, TimeUnit.SECONDS)
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .retryOnConnectionFailure(true)
+                .build()
+        }
     }
 }

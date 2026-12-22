@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "boltdm_prefs")
 
 data class EngineSettings(
-    val defaultThreads: Int = 8,
-    val maxConcurrentDownloads: Int = 3,
+    val defaultThreads: Int = 16,
+    val maxConcurrentDownloads: Int = 4,
     val downloadSpeedLimitKbps: Int = 0, // 0 = unlimited
     val uploadSpeedLimitKbps: Int = 0,   // 0 = unlimited
     val wifiOnly: Boolean = false,
@@ -26,6 +26,7 @@ data class EngineSettings(
     val enablePex: Boolean = true,
     val enableLsd: Boolean = true,
     val seedAfterComplete: Boolean = true,
+    val turboBoost: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.DARK
 )
 
@@ -42,13 +43,14 @@ class AppPreferences(private val context: Context) {
         val ENABLE_PEX = booleanPreferencesKey("enable_pex")
         val ENABLE_LSD = booleanPreferencesKey("enable_lsd")
         val SEED_AFTER = booleanPreferencesKey("seed_after")
+        val TURBO_BOOST = booleanPreferencesKey("turbo_boost")
         val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     val settingsFlow: Flow<EngineSettings> = context.dataStore.data.map { prefs ->
         EngineSettings(
-            defaultThreads = (prefs[Keys.DEFAULT_THREADS] ?: 8).coerceIn(1, 32),
-            maxConcurrentDownloads = (prefs[Keys.MAX_CONCURRENT] ?: 3).coerceIn(1, 8),
+            defaultThreads = (prefs[Keys.DEFAULT_THREADS] ?: 16).coerceIn(1, 32),
+            maxConcurrentDownloads = (prefs[Keys.MAX_CONCURRENT] ?: 4).coerceIn(1, 8),
             downloadSpeedLimitKbps = (prefs[Keys.DL_LIMIT_KBPS] ?: 0).coerceAtLeast(0),
             uploadSpeedLimitKbps = (prefs[Keys.UL_LIMIT_KBPS] ?: 0).coerceAtLeast(0),
             wifiOnly = prefs[Keys.WIFI_ONLY] ?: false,
@@ -58,6 +60,7 @@ class AppPreferences(private val context: Context) {
             enablePex = prefs[Keys.ENABLE_PEX] ?: true,
             enableLsd = prefs[Keys.ENABLE_LSD] ?: true,
             seedAfterComplete = prefs[Keys.SEED_AFTER] ?: true,
+            turboBoost = prefs[Keys.TURBO_BOOST] ?: true,
             themeMode = prefs[Keys.THEME_MODE]?.let { name ->
                 runCatching { ThemeMode.valueOf(name) }.getOrNull()
             } ?: ThemeMode.DARK
@@ -106,6 +109,10 @@ class AppPreferences(private val context: Context) {
 
     suspend fun updateSeedAfter(enabled: Boolean) {
         context.dataStore.edit { it[Keys.SEED_AFTER] = enabled }
+    }
+
+    suspend fun updateTurboBoost(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.TURBO_BOOST] = enabled }
     }
 
     suspend fun updateThemeMode(mode: ThemeMode) {

@@ -283,6 +283,7 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
                                 onPexChange = viewModel::setPex,
                                 onLsdChange = viewModel::setLsd,
                                 onSeedAfterChange = viewModel::setSeedAfter,
+                                onTurboBoostChange = viewModel::setTurboBoost,
                                 onThemeModeChange = viewModel::setThemeMode
                             )
                         }

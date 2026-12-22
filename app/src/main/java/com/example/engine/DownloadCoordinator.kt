@@ -350,6 +350,7 @@ class DownloadCoordinator(
                         httpEngine.runDownload(
                             itemId = item.id,
                             autoExportToPublic = settings.autoExportToPublicDownloads,
+                            enableWorkStealing = settings.turboBoost,
                             onFinished = { done ->
                                 _toastEvents.value = "Completed: ${done.fileName}"
                                 DownloadService.notifyCompleted(context, done.fileName)

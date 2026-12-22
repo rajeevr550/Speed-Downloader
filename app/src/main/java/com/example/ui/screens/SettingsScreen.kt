@@ -39,6 +39,7 @@ fun SettingsScreen(
     onPexChange: (Boolean) -> Unit,
     onLsdChange: (Boolean) -> Unit,
     onSeedAfterChange: (Boolean) -> Unit,
+    onTurboBoostChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -56,7 +57,27 @@ fun SettingsScreen(
 
         // Speed Engine Section
         item {
-            SettingsCard(title = "Speed Engine (HTTP/HTTPS)") {
+            SettingsCard(title = "Turbo Speed Engine (HTTP/HTTPS)") {
+                ToggleSettingRow(
+                    title = "Turbo Boost Mode",
+                    subtitle = "Work-stealing chunks, 256 KB buffers, 500 torrent peers & tracker boost",
+                    checked = settings.turboBoost,
+                    onCheckedChange = onTurboBoostChange
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(8 to "Balanced", 16 to "Fast 16x", 32 to "Turbo 32x").forEach { (threads, label) ->
+                        FilterChip(
+                            selected = settings.defaultThreads == threads,
+                            onClick = { onDefaultThreadsChange(threads) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SliderSettingRow(
                     title = "Default parallel threads",
                     valueLabel = "${settings.defaultThreads} threads",

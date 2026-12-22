@@ -1,6 +1,7 @@
 package com.example.engine
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import com.example.data.model.DownloadStatus
 import com.example.data.model.TorrentFileEntry
@@ -59,9 +60,9 @@ data class TorrentTelemetry(
 )
 
 /**
- * Real BitTorrent/Magnet engine powered by org.libtorrent4j.
- * Supports DHT, PeX, LSD, magnet links, .torrent files, live piece bitfields,
- * and selective per-file download priorities.
+ * Turbo-tuned BitTorrent/Magnet engine powered by org.libtorrent4j.
+ * Uses aggressive connection ramp-up, expanded request pipelines, async I/O threads,
+ * UPnP/NAT-PMP port mapping, and fast public tracker boosting for magnets.
  */
 class TorrentEngine(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -158,15 +159,18 @@ class TorrentEngine(private val context: Context) {
         val sm = sessionManager ?: return
         if (!sm.isRunning) return
         runCatching {
-            val pack = buildSettingsPack(settings)
-            sm.applySettings(pack)
+            sm.applySettings(buildSettingsPack(settings))
         }
     }
 
     private fun buildSettingsPack(settings: EngineSettings): SettingsPack {
+        val turbo = settings.turboBoost
         return SettingsPack().apply {
             setBoolean(settings_pack.bool_types.enable_dht.swigValue(), settings.enableDht)
             setBoolean(settings_pack.bool_types.enable_lsd.swigValue(), settings.enableLsd)
+            setBoolean(settings_pack.bool_types.enable_upnp.swigValue(), true)
+            setBoolean(settings_pack.bool_types.enable_natpmp.swigValue(), true)
+
             setInteger(
                 settings_pack.int_types.download_rate_limit.swigValue(),
                 if (settings.downloadSpeedLimitKbps <= 0) 0 else settings.downloadSpeedLimitKbps * 1024
@@ -175,11 +179,22 @@ class TorrentEngine(private val context: Context) {
                 settings_pack.int_types.upload_rate_limit.swigValue(),
                 if (settings.uploadSpeedLimitKbps <= 0) 0 else settings.uploadSpeedLimitKbps * 1024
             )
-            setInteger(settings_pack.int_types.connections_limit.swigValue(), 250)
-            setInteger(settings_pack.int_types.active_downloads.swigValue(), settings.maxConcurrentDownloads.coerceAtLeast(3))
+
+            // High-throughput swarm & disk I/O pipeline tuning
+            setInteger(settings_pack.int_types.connections_limit.swigValue(), if (turbo) 500 else 300)
+            setInteger(settings_pack.int_types.connection_speed.swigValue(), if (turbo) 120 else 60)
+            setInteger(settings_pack.int_types.aio_threads.swigValue(), if (turbo) 8 else 4)
+            setInteger(settings_pack.int_types.max_out_request_queue.swigValue(), if (turbo) 2000 else 1000)
+            setInteger(settings_pack.int_types.max_allowed_in_request_queue.swigValue(), if (turbo) 2500 else 1500)
+            setInteger(settings_pack.int_types.request_queue_time.swigValue(), 6)
+            setInteger(settings_pack.int_types.max_peerlist_size.swigValue(), 4000)
+            setInteger(settings_pack.int_types.active_downloads.swigValue(), settings.maxConcurrentDownloads.coerceAtLeast(if (turbo) 6 else 4))
+            setInteger(settings_pack.int_types.active_limit.swigValue(), 16)
+            setInteger(settings_pack.int_types.mixed_mode_algorithm.swigValue(), 0) // prefer TCP for max speed
+
             setString(
                 settings_pack.string_types.dht_bootstrap_nodes.swigValue(),
-                "router.bittorrent.com:6881,dht.transmissionbt.com:6881,router.utorrent.com:6881,dht.aelitis.com:6881"
+                "router.bittorrent.com:6881,dht.transmissionbt.com:6881,router.utorrent.com:6881,dht.aelitis.com:6881,dht.libtorrent.org:25401"
             )
         }
     }
@@ -189,7 +204,7 @@ class TorrentEngine(private val context: Context) {
         pollingJob = scope.launch {
             while (isActive) {
                 runCatching { sessionManager?.postTorrentUpdates() }
-                delay(1000L)
+                delay(900L)
             }
         }
     }
@@ -202,9 +217,27 @@ class TorrentEngine(private val context: Context) {
             saveDir.mkdirs()
             val sm = sessionManager ?: throw IllegalStateException("Session not initialized")
             val hash = Formatters.extractMagnetHash(magnetUri)
-            sm.download(magnetUri, saveDir, TorrentFlags.AUTO_MANAGED)
+            val boostedMagnet = if (settings.turboBoost) boostMagnetWithTrackers(magnetUri) else magnetUri
+            sm.download(boostedMagnet, saveDir, TorrentFlags.AUTO_MANAGED)
             hash
         }
+    }
+
+    /**
+     * Appends well-known open trackers to a magnet link if missing so peer discovery
+     * and metadata fetching start immediately instead of waiting on DHT alone.
+     */
+    private fun boostMagnetWithTrackers(magnetUri: String): String {
+        val sb = StringBuilder(magnetUri.trim())
+        FAST_TRACKERS.forEach { tracker ->
+            val encoded = Uri.encode(tracker)
+            if (!magnetUri.contains(tracker, ignoreCase = true) &&
+                !magnetUri.contains(encoded, ignoreCase = true)
+            ) {
+                sb.append("&tr=").append(encoded)
+            }
+        }
+        return sb.toString()
     }
 
     fun addTorrentFile(torrentFile: File, saveDir: File, settings: EngineSettings): Result<Pair<String, String>> {
@@ -388,5 +421,13 @@ class TorrentEngine(private val context: Context) {
 
     companion object {
         private const val TAG = "TorrentEngine"
+        private val FAST_TRACKERS = listOf(
+            "udp://tracker.opentrackr.org:1337/announce",
+            "udp://open.stealth.si:80/announce",
+            "udp://tracker.torrent.eu.org:451/announce",
+            "udp://tracker.openbittorrent.com:6969/announce",
+            "udp://exodus.desync.com:6969/announce",
+            "udp://open.demonii.com:1337/announce"
+        )
     }
 }

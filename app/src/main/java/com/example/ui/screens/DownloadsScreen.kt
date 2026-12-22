@@ -247,7 +247,7 @@ fun DownloadsScreen(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "DOWN • ${state.settings.defaultThreads}x ENGINE",
+                                    text = if (state.settings.turboBoost) "DOWN • TURBO ${state.settings.defaultThreads}x" else "DOWN • ${state.settings.defaultThreads}x ENGINE",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
