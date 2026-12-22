@@ -34,7 +34,7 @@ To make sure Android **updates your already-installed BoltDM app** (instead of i
 ## Features
 
 - **Up to 32× Turbo Multi-Threaded HTTP/HTTPS Engine** — High-concurrency `OkHttp` pool (64/host), `TCP_NODELAY`, `FileChannel` positional writes, and **dynamic work-stealing** so fast threads split slow chunks in parallel.
-- **BoltShield Ad, Tracker & Pop-up Blocker** — Built-in O(1) browser shield with 150+ ad/tracker/popup domains, cosmetic CSS/JS banner hiding, per-site whitelist, custom block rules, and live data-saved telemetry.
+- **BoltShield Ad, Tracker & Pop-up Blocker + Hosts & Filters Manager** — 28 built-in & community filter lists (EasyList, uBlock, AdGuard, EasyPrivacy, Peter Lowe, AakList, Fanboy's Annoyance/Indian, OISD Abp Full, 1Hosts Lite, FFAdblock, regional lists & custom URLs), live download/update, total active filter count, manual rules, cosmetic CSS/JS banner hiding, and per-site whitelist.
 - **Real BitTorrent & Magnet Support (`libtorrent4j`)** — 500-peer swarm limit, 8 AIO threads, DHT, PeX, LSD, UPnP/NAT-PMP, magnet tracker boosting, live piece heatmap grid, and per-file selective download checkboxes.
 - **Live Speed Telemetry & Sparkline** — Real-time aggregate download/upload ambient glow deck with tabular monospace speed, ETA, peak speed, and global speed limiter.
 - **Smart Browser & Media Sniffer** — Embedded `WebView` that automatically intercepts downloadable links and detects video, audio, archive, PDF, and magnet URLs on the page.

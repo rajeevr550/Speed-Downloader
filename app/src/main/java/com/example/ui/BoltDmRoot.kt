@@ -62,6 +62,7 @@ import com.example.ui.screens.BrowserScreen
 import com.example.ui.screens.CompletedScreen
 import com.example.ui.screens.DownloadDetailScreen
 import com.example.ui.screens.DownloadsScreen
+import com.example.ui.screens.HostsFiltersScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.viewmodel.BoltViewModel
 import com.example.util.FileActions
@@ -76,6 +77,7 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
 
     var pendingDeleteItem by remember { mutableStateOf<DownloadItem?>(null) }
     var deleteLocalFile by remember { mutableStateOf(true) }
+    var showHostsFilters by remember { mutableStateOf(false) }
 
     // Zero-permission SAF picker for .torrent files
     val torrentPicker = rememberLauncherForActivityResult(
@@ -136,7 +138,27 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
     }
 
     val detailItem = state.selectedDetailItem
-    if (detailItem != null) {
+    if (showHostsFilters) {
+        HostsFiltersScreen(
+            filterLists = state.filterLists,
+            totalActiveFilters = state.totalActiveFilters,
+            manualRules = state.settings.customBlockedDomains,
+            isUpdatingAny = state.isUpdatingAnyFilter,
+            snackbarHostState = snackbarHostState,
+            onBack = { showHostsFilters = false },
+            onToggleList = viewModel::toggleFilterList,
+            onUpdateList = viewModel::updateFilterList,
+            onUpdateAllEnabled = viewModel::updateAllEnabledFilterLists,
+            onClearListCache = viewModel::clearFilterListCache,
+            onEnableAll = viewModel::setAllFilterListsEnabled,
+            onAddCustomList = viewModel::addCustomFilterList,
+            onRemoveCustomList = viewModel::removeCustomFilterList,
+            onAddManualRule = viewModel::addCustomBlockedDomain,
+            onRemoveManualRule = viewModel::removeCustomBlockedDomain,
+            onSaveAndApply = viewModel::saveAndApplyFilterLists,
+            onResetDefaults = viewModel::resetFilterListsToDefault
+        )
+    } else if (detailItem != null) {
         DownloadDetailScreen(
             item = detailItem,
             segments = state.segmentsByDownload[detailItem.id].orEmpty(),
@@ -272,6 +294,7 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
                                 blockedEvents = state.blockedEvents,
                                 sessionAdsBlocked = state.sessionAdsBlocked,
                                 sessionPopupsBlocked = state.sessionPopupsBlocked,
+                                totalActiveFilters = state.totalActiveFilters,
                                 onResourceSniffed = viewModel::onResourceSniffed,
                                 onClearSniffed = viewModel::clearSniffedResources,
                                 onAdBlocked = viewModel::onAdBlocked,
@@ -282,6 +305,7 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
                                 onToggleWhitelist = viewModel::toggleWhitelistDomain,
                                 onAddCustomDomain = viewModel::addCustomBlockedDomain,
                                 onRemoveCustomDomain = viewModel::removeCustomBlockedDomain,
+                                onOpenHostsFilters = { showHostsFilters = true },
                                 onGrabUrl = { url -> viewModel.showAddDialog(url) }
                             )
                             AppTab.COMPLETED -> CompletedScreen(
@@ -315,6 +339,8 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
                                 onBlockPopupsChange = viewModel::setBlockPopups,
                                 onCosmeticFilterChange = viewModel::setCosmeticFiltering,
                                 onResetAdBlockStats = viewModel::resetAdBlockStats,
+                                totalActiveFilters = state.totalActiveFilters,
+                                onOpenHostsFilters = { showHostsFilters = true },
                                 onThemeModeChange = viewModel::setThemeMode
                             )
                         }

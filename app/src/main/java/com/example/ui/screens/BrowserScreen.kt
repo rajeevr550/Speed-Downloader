@@ -121,6 +121,7 @@ fun BrowserScreen(
     blockedEvents: List<BlockedEvent>,
     sessionAdsBlocked: Int,
     sessionPopupsBlocked: Int,
+    totalActiveFilters: Int,
     onResourceSniffed: (SniffedResource) -> Unit,
     onClearSniffed: () -> Unit,
     onAdBlocked: (BlockedEvent) -> Unit,
@@ -131,6 +132,7 @@ fun BrowserScreen(
     onToggleWhitelist: (String) -> Unit,
     onAddCustomDomain: (String) -> Unit,
     onRemoveCustomDomain: (String) -> Unit,
+    onOpenHostsFilters: () -> Unit,
     onGrabUrl: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -527,6 +529,7 @@ fun BrowserScreen(
                                             BlockDecision.TRACKER_DOMAIN -> "Tracker"
                                             BlockDecision.CUSTOM_DOMAIN -> "Custom rule"
                                             BlockDecision.URL_PATTERN -> "Ad script"
+                                            BlockDecision.FILTER_LIST -> "Filter list"
                                             else -> "Ad network"
                                         }
                                         latestOnAdBlocked(
@@ -735,6 +738,21 @@ fun BrowserScreen(
                             Switch(checked = settings.cosmeticFiltering, onCheckedChange = onCosmeticFilterChange)
                         }
                     }
+                }
+
+                // Hosts & Filters Manager button
+                OutlinedButton(
+                    onClick = {
+                        showShieldSheet = false
+                        onOpenHostsFilters()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("browser_open_hosts_filters_button")
+                ) {
+                    Icon(Icons.Filled.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Hosts & filters ($totalActiveFilters active)")
                 }
 
                 // Custom Domain Blocker

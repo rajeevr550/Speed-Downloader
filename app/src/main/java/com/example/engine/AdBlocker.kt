@@ -19,7 +19,8 @@ enum class BlockDecision {
     TRACKER_DOMAIN,
     POPUP_DOMAIN,
     CUSTOM_DOMAIN,
-    URL_PATTERN
+    URL_PATTERN,
+    FILTER_LIST
 }
 
 /**
@@ -29,6 +30,31 @@ enum class BlockDecision {
 object AdBlocker {
 
     private val EMPTY_BYTES = ByteArray(0)
+
+    @Volatile
+    private var externalBlockedDomains: Set<String> = emptySet()
+
+    @Volatile
+    private var externalExceptionDomains: Set<String> = emptySet()
+
+    @Volatile
+    private var externalUrlPatterns: List<String> = emptyList()
+
+    @Volatile
+    var totalActiveFilters: Int = 0
+        private set
+
+    fun updateCompiledFilters(
+        blockedDomains: Set<String>,
+        exceptionDomains: Set<String>,
+        urlPatterns: List<String>,
+        totalCount: Int
+    ) {
+        externalBlockedDomains = blockedDomains
+        externalExceptionDomains = exceptionDomains
+        externalUrlPatterns = urlPatterns
+        totalActiveFilters = totalCount
+    }
 
     fun createEmptyResponse(): WebResourceResponse =
         WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(EMPTY_BYTES))
@@ -67,6 +93,12 @@ object AdBlocker {
         val host = extractHost(lowerUrl)
         if (host.isEmpty()) return BlockDecision.ALLOW
 
+        // Allowlist exceptions from downloaded filter lists (@@||domain^)
+        val exceptions = externalExceptionDomains
+        if (exceptions.isNotEmpty() && matchesDomainSet(host, exceptions)) {
+            return BlockDecision.ALLOW
+        }
+
         // Never block the main page host itself
         val pageHost = extractHost(pageUrl)
         if (customBlockedDomains.isNotEmpty() && matchesDomainSet(host, customBlockedDomains)) {
@@ -82,10 +114,23 @@ object AdBlocker {
             return BlockDecision.TRACKER_DOMAIN
         }
 
+        val extDomains = externalBlockedDomains
+        if (extDomains.isNotEmpty() && host != pageHost && matchesDomainSet(host, extDomains)) {
+            return BlockDecision.FILTER_LIST
+        }
+
         // Only run path/pattern checks on sub-resources (or third-party hosts)
         if (host != pageHost || isKnownAdPath(lowerUrl)) {
             if (isKnownAdPath(lowerUrl)) {
                 return BlockDecision.URL_PATTERN
+            }
+            val extPatterns = externalUrlPatterns
+            if (extPatterns.isNotEmpty() && host != pageHost) {
+                for (i in extPatterns.indices) {
+                    if (lowerUrl.contains(extPatterns[i])) {
+                        return BlockDecision.FILTER_LIST
+                    }
+                }
             }
         }
         return BlockDecision.ALLOW
@@ -106,9 +151,13 @@ object AdBlocker {
         val sourceHost = extractHost(sourcePageUrl)
         if (targetHost == sourceHost) return false
 
+        val exceptions = externalExceptionDomains
+        if (exceptions.isNotEmpty() && matchesDomainSet(targetHost, exceptions)) return false
+
         return matchesDomainSet(targetHost, POPUP_DOMAINS) ||
             matchesDomainSet(targetHost, AD_DOMAINS) ||
-            matchesDomainSet(targetHost, customBlockedDomains)
+            matchesDomainSet(targetHost, customBlockedDomains) ||
+            (externalBlockedDomains.isNotEmpty() && matchesDomainSet(targetHost, externalBlockedDomains))
     }
 
     private fun matchesDomainSet(host: String, domainSet: Set<String>): Boolean {
@@ -227,6 +276,9 @@ object AdBlocker {
         "analytics.tiktok.com", "static.ads-twitter.com", "coinhive.com",
         "coin-hive.com", "crypto-loot.com", "jsecoin.com", "minr.pw"
     )
+
+    val builtInRuleCount: Int
+        get() = POPUP_DOMAINS.size + AD_DOMAINS.size + TRACKER_DOMAINS.size + AD_PATH_TOKENS.size
 
     const val ESTIMATED_BYTES_PER_AD = 48L * 1024L // ~48 KB avg saved per blocked ad/script
 }

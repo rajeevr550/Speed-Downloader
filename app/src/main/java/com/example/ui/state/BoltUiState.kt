@@ -10,6 +10,7 @@ import com.example.data.model.SniffedResource
 import com.example.data.model.TorrentFileEntry
 import com.example.data.prefs.EngineSettings
 import com.example.engine.BlockedEvent
+import com.example.engine.FilterListItem
 
 data class AddDialogState(
     val isVisible: Boolean = false,
@@ -43,7 +44,10 @@ data class BoltUiState(
     val blockedEvents: List<BlockedEvent> = emptyList(),
     val sessionAdsBlocked: Int = 0,
     val sessionPopupsBlocked: Int = 0,
-    val clipboardSuggestion: String? = null
+    val clipboardSuggestion: String? = null,
+    val filterLists: List<FilterListItem> = emptyList(),
+    val totalActiveFilters: Int = 0,
+    val isUpdatingAnyFilter: Boolean = false
 ) {
     val activeQueueItems: List<DownloadItem>
         get() = downloads.filter { item ->

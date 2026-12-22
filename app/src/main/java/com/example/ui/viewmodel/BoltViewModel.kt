@@ -32,6 +32,7 @@ class BoltViewModel(application: Application) : AndroidViewModel(application) {
     private val coordinator = app.coordinator
     private val repository = app.repository
     private val prefs = app.preferences
+    private val filterListManager = app.filterListManager
 
     private val _uiState = MutableStateFlow(BoltUiState())
     val uiState: StateFlow<BoltUiState> = _uiState.asStateFlow()
@@ -79,6 +80,29 @@ class BoltViewModel(application: Application) : AndroidViewModel(application) {
                 .collect { (downHist, upHist) ->
                     _uiState.update { it.copy(downSpeedHistory = downHist, upSpeedHistory = upHist) }
                 }
+        }
+
+        viewModelScope.launch {
+            combine(
+                filterListManager.filterLists,
+                filterListManager.totalActiveFilters,
+                filterListManager.isUpdatingAny
+            ) { lists, total, updating -> Triple(lists, total, updating) }
+                .collect { (lists, total, updating) ->
+                    _uiState.update {
+                        it.copy(
+                            filterLists = lists,
+                            totalActiveFilters = total,
+                            isUpdatingAnyFilter = updating
+                        )
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            coordinator.settingsFlow.collect { settings ->
+                filterListManager.syncManualRules(settings.customBlockedDomains)
+            }
         }
     }
 
@@ -370,6 +394,58 @@ class BoltViewModel(application: Application) : AndroidViewModel(application) {
     fun resetAdBlockStats() = viewModelScope.launch {
         prefs.resetAdBlockStats()
         _uiState.update { it.copy(sessionAdsBlocked = 0, sessionPopupsBlocked = 0, blockedEvents = emptyList()) }
+    }
+
+    // Hosts & Filters actions
+    fun toggleFilterList(id: String, enabled: Boolean) {
+        filterListManager.toggleList(id, enabled)
+    }
+
+    fun setAllFilterListsEnabled(enabled: Boolean) {
+        filterListManager.setAllEnabled(enabled)
+    }
+
+    fun updateFilterList(id: String) = viewModelScope.launch {
+        val result = filterListManager.updateSingleList(id)
+        result.fold(
+            onSuccess = { count -> _localMessage.value = "Updated ($count rules)" },
+            onFailure = { err -> _localMessage.value = "Update failed: ${err.message ?: "Network error"}" }
+        )
+    }
+
+    fun updateAllEnabledFilterLists() = viewModelScope.launch {
+        val (ok, fail) = filterListManager.updateAllEnabled()
+        _localMessage.value = when {
+            ok == 0 && fail == 0 -> "No remote filter lists enabled"
+            fail == 0 -> "Updated $ok filter lists (${_uiState.value.totalActiveFilters} active rules)"
+            else -> "Updated $ok lists • $fail failed"
+        }
+    }
+
+    fun clearFilterListCache(id: String) = viewModelScope.launch {
+        filterListManager.clearListCache(id)
+        _localMessage.value = "Cleared cached filter file"
+    }
+
+    fun addCustomFilterList(name: String, url: String) = viewModelScope.launch {
+        filterListManager.addCustomList(name, url)
+            .onSuccess { _localMessage.value = "Added ${it.name}" }
+            .onFailure { _localMessage.value = it.message ?: "Invalid filter URL" }
+    }
+
+    fun removeCustomFilterList(id: String) = viewModelScope.launch {
+        filterListManager.removeCustomList(id)
+        _localMessage.value = "Removed custom filter list"
+    }
+
+    fun saveAndApplyFilterLists() = viewModelScope.launch {
+        filterListManager.saveAndApply(_uiState.value.settings.customBlockedDomains)
+        _localMessage.value = "Saved ${_uiState.value.totalActiveFilters} active filters"
+    }
+
+    fun resetFilterListsToDefault() = viewModelScope.launch {
+        filterListManager.resetToDefaults()
+        _localMessage.value = "Filter lists reset to defaults"
     }
 
     // Smart clipboard banner

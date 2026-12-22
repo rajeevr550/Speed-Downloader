@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -48,6 +49,8 @@ fun SettingsScreen(
     onBlockPopupsChange: (Boolean) -> Unit,
     onCosmeticFilterChange: (Boolean) -> Unit,
     onResetAdBlockStats: () -> Unit,
+    totalActiveFilters: Int,
+    onOpenHostsFilters: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -218,6 +221,13 @@ fun SettingsScreen(
                     checked = settings.cosmeticFiltering,
                     onCheckedChange = onCosmeticFilterChange
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                OutlinedButton(
+                    onClick = onOpenHostsFilters,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Hosts & filters ($totalActiveFilters active rules)")
+                }
             }
         }
 
@@ -281,7 +291,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "BoltDM v1.3 Turbo",
+                        text = "BoltDM v1.4 Turbo",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
