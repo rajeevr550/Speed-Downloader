@@ -10,6 +10,7 @@ import com.example.data.model.DownloadFilter
 import com.example.data.model.FileCategory
 import com.example.data.model.SniffedResource
 import com.example.data.model.ThemeMode
+import com.example.engine.BlockedEvent
 import com.example.engine.Formatters
 import com.example.ui.state.AddDialogState
 import com.example.ui.state.BoltUiState
@@ -43,6 +44,9 @@ class BoltViewModel(application: Application) : AndroidViewModel(application) {
     private var probeJob: Job? = null
     private var torrentFilesJob: Job? = null
     private var lastDismissedClipboard: String? = null
+    private var pendingAdsPersist = 0L
+    private var pendingPopupsPersist = 0L
+    private var flushStatsJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -136,6 +140,14 @@ class BoltViewModel(application: Application) : AndroidViewModel(application) {
             coordinator.setTorrentFilePriority(infoHash, fileIndex, download)
             val updated = coordinator.getTorrentFiles(infoHash)
             _uiState.update { it.copy(torrentFiles = updated) }
+        }
+    }
+
+    fun prepareSequentialPlay(infoHash: String) {
+        if (infoHash.isNotEmpty()) {
+            viewModelScope.launch(Dispatchers.IO) {
+                coordinator.enableSequentialTorrent(infoHash)
+            }
         }
     }
 
@@ -309,6 +321,55 @@ class BoltViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearSniffedResources() {
         _uiState.update { it.copy(sniffedResources = emptyList()) }
+    }
+
+    // BoltShield Ad & Popup Blocker events (batched persistence to avoid DataStore churn)
+    fun onAdBlocked(event: BlockedEvent) {
+        _uiState.update { cur ->
+            val nextEvents = (listOf(event) + cur.blockedEvents).take(50)
+            cur.copy(
+                blockedEvents = nextEvents,
+                sessionAdsBlocked = cur.sessionAdsBlocked + if (event.isPopup) 0 else 1,
+                sessionPopupsBlocked = cur.sessionPopupsBlocked + if (event.isPopup) 1 else 0
+            )
+        }
+        synchronized(this) {
+            if (event.isPopup) pendingPopupsPersist++ else pendingAdsPersist++
+        }
+        scheduleStatsFlush()
+    }
+
+    private fun scheduleStatsFlush() {
+        if (flushStatsJob?.isActive == true) return
+        flushStatsJob = viewModelScope.launch {
+            delay(1500L)
+            val ads: Long
+            val popups: Long
+            synchronized(this@BoltViewModel) {
+                ads = pendingAdsPersist
+                popups = pendingPopupsPersist
+                pendingAdsPersist = 0L
+                pendingPopupsPersist = 0L
+            }
+            if (ads > 0L || popups > 0L) {
+                prefs.incrementAdBlockStats(ads, popups)
+            }
+        }
+    }
+
+    fun clearBlockedEvents() {
+        _uiState.update { it.copy(blockedEvents = emptyList(), sessionAdsBlocked = 0, sessionPopupsBlocked = 0) }
+    }
+
+    fun setAdBlockEnabled(enabled: Boolean) = viewModelScope.launch { prefs.updateAdBlockEnabled(enabled) }
+    fun setBlockPopups(enabled: Boolean) = viewModelScope.launch { prefs.updateBlockPopups(enabled) }
+    fun setCosmeticFiltering(enabled: Boolean) = viewModelScope.launch { prefs.updateCosmeticFiltering(enabled) }
+    fun toggleWhitelistDomain(domain: String) = viewModelScope.launch { prefs.toggleWhitelistedDomain(domain) }
+    fun addCustomBlockedDomain(domain: String) = viewModelScope.launch { prefs.addCustomBlockedDomain(domain) }
+    fun removeCustomBlockedDomain(domain: String) = viewModelScope.launch { prefs.removeCustomBlockedDomain(domain) }
+    fun resetAdBlockStats() = viewModelScope.launch {
+        prefs.resetAdBlockStats()
+        _uiState.update { it.copy(sessionAdsBlocked = 0, sessionPopupsBlocked = 0, blockedEvents = emptyList()) }
     }
 
     // Smart clipboard banner

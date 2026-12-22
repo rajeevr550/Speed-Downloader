@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -30,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import com.example.data.model.DownloadStatus
 import com.example.engine.Formatters
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoMetricStyle
+import com.example.util.FileActions
 
 @Composable
 fun DownloadCard(
@@ -55,6 +58,7 @@ fun DownloadCard(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onOpen: () -> Unit,
+    onPlayWhileDownloading: () -> Unit = {},
     onShare: () -> Unit,
     onCopyLink: () -> Unit,
     onRequestDelete: () -> Unit,
@@ -179,6 +183,13 @@ fun DownloadCard(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
+                        if (FileActions.isPlayableMedia(item) && item.status != DownloadStatus.COMPLETED) {
+                            DropdownMenuItem(
+                                text = { Text("Play while downloading") },
+                                leadingIcon = { Icon(Icons.Filled.PlayCircle, null, tint = EmeraldSuccess) },
+                                onClick = { menuExpanded = false; onPlayWhileDownloading() }
+                            )
+                        }
                         if (item.status == DownloadStatus.COMPLETED || item.status == DownloadStatus.SEEDING) {
                             DropdownMenuItem(
                                 text = { Text("Open file") },
@@ -273,6 +284,42 @@ fun DownloadCard(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+            }
+
+            if (FileActions.isPlayableMedia(item) && item.status != DownloadStatus.COMPLETED) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = EmeraldSuccess.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, EmeraldSuccess.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable(onClick = onPlayWhileDownloading)
+                            .testTag("play_while_downloading_${item.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayCircle,
+                                contentDescription = "Play while downloading",
+                                tint = EmeraldSuccess,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Play Now",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EmeraldSuccess
+                            )
+                        }
                     }
                 }
             }

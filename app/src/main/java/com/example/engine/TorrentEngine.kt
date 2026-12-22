@@ -319,6 +319,14 @@ class TorrentEngine(private val context: Context) {
         }
     }
 
+    fun enableSequentialDownload(infoHash: String) {
+        val handle = findHandle(infoHash) ?: return
+        runCatching {
+            handle.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
+            handle.resume()
+        }
+    }
+
     fun parseTorrentFileInfo(torrentFile: File): Result<Pair<String, Long>> {
         return runCatching {
             val info = TorrentInfo(torrentFile)

@@ -9,12 +9,13 @@ import com.example.data.model.ProbeResult
 import com.example.data.model.SniffedResource
 import com.example.data.model.TorrentFileEntry
 import com.example.data.prefs.EngineSettings
+import com.example.engine.BlockedEvent
 
 data class AddDialogState(
     val isVisible: Boolean = false,
     val urlInput: String = "",
     val fileNameInput: String = "",
-    val threadCount: Int = 8,
+    val threadCount: Int = 16,
     val selectedCategory: FileCategory = FileCategory.OTHER,
     val isProbing: Boolean = false,
     val probeResult: ProbeResult? = null,
@@ -39,6 +40,9 @@ data class BoltUiState(
     val activeCount: Int = 0,
     val addDialog: AddDialogState = AddDialogState(),
     val sniffedResources: List<SniffedResource> = emptyList(),
+    val blockedEvents: List<BlockedEvent> = emptyList(),
+    val sessionAdsBlocked: Int = 0,
+    val sessionPopupsBlocked: Int = 0,
     val clipboardSuggestion: String? = null
 ) {
     val activeQueueItems: List<DownloadItem>

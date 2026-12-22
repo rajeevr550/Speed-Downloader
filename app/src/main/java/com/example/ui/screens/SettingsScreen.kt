@@ -17,12 +17,16 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ThemeMode
 import com.example.data.prefs.EngineSettings
+import com.example.engine.AdBlocker
+import com.example.engine.Formatters
+import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoMetricStyle
 
 @Composable
@@ -40,6 +44,10 @@ fun SettingsScreen(
     onLsdChange: (Boolean) -> Unit,
     onSeedAfterChange: (Boolean) -> Unit,
     onTurboBoostChange: (Boolean) -> Unit,
+    onAdBlockEnabledChange: (Boolean) -> Unit,
+    onBlockPopupsChange: (Boolean) -> Unit,
+    onCosmeticFilterChange: (Boolean) -> Unit,
+    onResetAdBlockStats: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -162,6 +170,57 @@ fun SettingsScreen(
             }
         }
 
+        // BoltShield Ad Blocker Section
+        item {
+            val totalBlocked = settings.totalAdsBlocked + settings.totalPopupsBlocked
+            SettingsCard(title = "BoltShield Ad & Tracker Blocker") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "$totalBlocked blocked • ${Formatters.formatBytes(totalBlocked * AdBlocker.ESTIMATED_BYTES_PER_AD)} saved",
+                            style = MonoMetricStyle,
+                            color = EmeraldSuccess
+                        )
+                        Text(
+                            text = "${settings.totalPopupsBlocked} pop-ups stopped • ${settings.customBlockedDomains.size} custom rules",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (totalBlocked > 0L) {
+                        TextButton(onClick = onResetAdBlockStats) {
+                            Text("Reset")
+                        }
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ToggleSettingRow(
+                    title = "Enable BoltShield",
+                    subtitle = "Block ad networks, analytics & crypto miners",
+                    checked = settings.adBlockEnabled,
+                    onCheckedChange = onAdBlockEnabledChange
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ToggleSettingRow(
+                    title = "Popup & redirect guard",
+                    subtitle = "Stop pop-unders and forced ad tabs",
+                    checked = settings.blockPopups,
+                    onCheckedChange = onBlockPopupsChange
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ToggleSettingRow(
+                    title = "Cosmetic ad hiding",
+                    subtitle = "Collapse blank ad containers & sticky banners",
+                    checked = settings.cosmeticFiltering,
+                    onCheckedChange = onCosmeticFilterChange
+                )
+            }
+        }
+
         // Storage & Smart Features
         item {
             SettingsCard(title = "Storage & Smart Tools") {
@@ -202,6 +261,40 @@ fun SettingsScreen(
                             label = { Text(mode.label) }
                         )
                     }
+                }
+            }
+        }
+
+        // About & Developer Credit
+        item {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "BoltDM v1.3 Turbo",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Developed By Er.R.Ranjan",
+                        style = MonoMetricStyle,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Fast Multi-Thread • BitTorrent • BoltShield",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

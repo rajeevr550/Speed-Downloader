@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -57,6 +58,7 @@ import com.example.ui.components.PieceMapGrid
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoMetricStyle
+import com.example.util.FileActions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,6 +70,7 @@ fun DownloadDetailScreen(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onOpen: () -> Unit,
+    onPlayWhileDownloading: () -> Unit,
     onShare: () -> Unit,
     onCopyLink: () -> Unit,
     onRequestDelete: () -> Unit,
@@ -208,6 +211,19 @@ fun DownloadDetailScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Pause")
                                 }
+                                if (FileActions.isPlayableMedia(item)) {
+                                    OutlinedButton(
+                                        onClick = onPlayWhileDownloading,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("detail_play_now_button")
+                                    ) {
+                                        Icon(Icons.Filled.PlayCircle, null, tint = EmeraldSuccess, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Play Now", color = EmeraldSuccess)
+                                    }
+                                }
                             } else {
                                 Button(
                                     onClick = onResume,
@@ -216,6 +232,19 @@ fun DownloadDetailScreen(
                                     Icon(Icons.Filled.PlayArrow, null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Resume")
+                                }
+                                if (FileActions.isPlayableMedia(item)) {
+                                    OutlinedButton(
+                                        onClick = onPlayWhileDownloading,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("detail_play_now_button")
+                                    ) {
+                                        Icon(Icons.Filled.PlayCircle, null, tint = EmeraldSuccess, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Play Now", color = EmeraldSuccess)
+                                    }
                                 }
                             }
                         }

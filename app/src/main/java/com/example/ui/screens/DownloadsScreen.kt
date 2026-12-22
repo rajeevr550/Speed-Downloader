@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -40,16 +41,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.DownloadFilter
 import com.example.data.model.DownloadItem
+import com.example.engine.AdBlocker
 import com.example.engine.Formatters
 import com.example.ui.components.DownloadCard
 import com.example.ui.components.SpeedSparkline
 import com.example.ui.state.BoltUiState
+import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoSpeedHeroStyle
 
 @Composable
@@ -66,6 +73,7 @@ fun DownloadsScreen(
     onPauseItem: (Long) -> Unit,
     onResumeItem: (Long) -> Unit,
     onOpenItem: (DownloadItem) -> Unit,
+    onPlayItem: (DownloadItem) -> Unit,
     onShareItem: (DownloadItem) -> Unit,
     onCopyLink: (DownloadItem) -> Unit,
     onRequestDelete: (DownloadItem) -> Unit,
@@ -216,15 +224,38 @@ fun DownloadsScreen(
             }
         }
 
-        // Live Speed Telemetry Card + Sparkline
+        // Premium Ambient Telemetry Deck + Sparkline + BoltShield Strip
         item {
+            val cyanGlow = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            val violetGlow = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)
+            val totalBlocked = state.settings.totalAdsBlocked + state.settings.totalPopupsBlocked
+
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(
+                    modifier = Modifier
+                        .drawBehind {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(cyanGlow, Color.Transparent),
+                                    center = Offset(size.width * 0.12f, size.height * 0.15f),
+                                    radius = size.width * 0.55f
+                                )
+                            )
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(violetGlow, Color.Transparent),
+                                    center = Offset(size.width * 0.9f, size.height * 0.2f),
+                                    radius = size.width * 0.5f
+                                )
+                            )
+                        }
+                        .padding(16.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -232,14 +263,22 @@ fun DownloadsScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.ArrowDownward,
-                                contentDescription = "Download speed",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ArrowDownward,
+                                        contentDescription = "Download speed",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                             Column {
                                 Text(
                                     text = Formatters.formatSpeed(state.totalDownSpeed),
@@ -247,7 +286,7 @@ fun DownloadsScreen(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = if (state.settings.turboBoost) "DOWN • TURBO ${state.settings.defaultThreads}x" else "DOWN • ${state.settings.defaultThreads}x ENGINE",
+                                    text = if (state.settings.turboBoost) "TURBO • ${state.settings.defaultThreads}x THREADS" else "DOWN • ${state.settings.defaultThreads}x ENGINE",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -256,7 +295,7 @@ fun DownloadsScreen(
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
@@ -270,24 +309,65 @@ fun DownloadsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Icon(
-                                imageVector = Icons.Filled.ArrowUpward,
-                                contentDescription = "Upload speed",
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ArrowUpward,
+                                        contentDescription = "Upload speed",
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     SpeedSparkline(
                         downHistory = state.downSpeedHistory,
                         upHistory = state.upSpeedHistory,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(58.dp)
                     )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Live BoltShield Status Strip
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Shield,
+                                contentDescription = "BoltShield status",
+                                tint = if (state.settings.adBlockEnabled) EmeraldSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = if (state.settings.adBlockEnabled) "BoltShield ON • $totalBlocked ads blocked" else "BoltShield OFF",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (state.settings.adBlockEnabled) EmeraldSuccess else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (totalBlocked > 0L) {
+                            Text(
+                                text = "${Formatters.formatBytes(totalBlocked * AdBlocker.ESTIMATED_BYTES_PER_AD)} saved",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -394,11 +474,26 @@ fun DownloadsScreen(
                     onPause = { onPauseItem(item.id) },
                     onResume = { onResumeItem(item.id) },
                     onOpen = { onOpenItem(item) },
+                    onPlayWhileDownloading = { onPlayItem(item) },
                     onShare = { onShareItem(item) },
                     onCopyLink = { onCopyLink(item) },
                     onRequestDelete = { onRequestDelete(item) }
                 )
             }
+        }
+
+        // Subtle developer attribution footer
+        item {
+            Text(
+                text = "Developed By Er.R.Ranjan",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 4.dp)
+                    .testTag("developer_credit_footer")
+            )
         }
     }
 }

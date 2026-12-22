@@ -111,6 +111,19 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
         }
     }
 
+    fun playWhileDownloading(item: DownloadItem) {
+        if (item.isTorrent && item.infoHash.isNotBlank()) {
+            viewModel.prepareSequentialPlay(item.infoHash)
+        }
+        FileActions.playWhileDownloading(context, item).onFailure {
+            android.widget.Toast.makeText(
+                context,
+                it.message ?: "Unable to start playback yet — wait for initial data",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     fun shareFile(item: DownloadItem) {
         FileActions.shareDownload(context, item).onFailure {
             android.widget.Toast.makeText(context, it.message ?: "Unable to share file", android.widget.Toast.LENGTH_SHORT).show()
@@ -135,6 +148,7 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
                 viewModel.resumeDownload(detailItem.id)
             },
             onOpen = { openFile(detailItem) },
+            onPlayWhileDownloading = { playWhileDownloading(detailItem) },
             onShare = { shareFile(detailItem) },
             onCopyLink = { copyLink(detailItem) },
             onRequestDelete = {
@@ -242,6 +256,7 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
                                     viewModel.resumeDownload(id)
                                 },
                                 onOpenItem = ::openFile,
+                                onPlayItem = ::playWhileDownloading,
                                 onShareItem = ::shareFile,
                                 onCopyLink = ::copyLink,
                                 onRequestDelete = { item ->
@@ -252,9 +267,21 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
                                 onDismissClipboard = viewModel::dismissClipboardSuggestion
                             )
                             AppTab.BROWSER -> BrowserScreen(
+                                settings = state.settings,
                                 sniffedResources = state.sniffedResources,
+                                blockedEvents = state.blockedEvents,
+                                sessionAdsBlocked = state.sessionAdsBlocked,
+                                sessionPopupsBlocked = state.sessionPopupsBlocked,
                                 onResourceSniffed = viewModel::onResourceSniffed,
                                 onClearSniffed = viewModel::clearSniffedResources,
+                                onAdBlocked = viewModel::onAdBlocked,
+                                onClearBlockedEvents = viewModel::clearBlockedEvents,
+                                onAdBlockEnabledChange = viewModel::setAdBlockEnabled,
+                                onBlockPopupsChange = viewModel::setBlockPopups,
+                                onCosmeticFilterChange = viewModel::setCosmeticFiltering,
+                                onToggleWhitelist = viewModel::toggleWhitelistDomain,
+                                onAddCustomDomain = viewModel::addCustomBlockedDomain,
+                                onRemoveCustomDomain = viewModel::removeCustomBlockedDomain,
                                 onGrabUrl = { url -> viewModel.showAddDialog(url) }
                             )
                             AppTab.COMPLETED -> CompletedScreen(
@@ -284,6 +311,10 @@ fun BoltDmRoot(viewModel: BoltViewModel) {
                                 onLsdChange = viewModel::setLsd,
                                 onSeedAfterChange = viewModel::setSeedAfter,
                                 onTurboBoostChange = viewModel::setTurboBoost,
+                                onAdBlockEnabledChange = viewModel::setAdBlockEnabled,
+                                onBlockPopupsChange = viewModel::setBlockPopups,
+                                onCosmeticFilterChange = viewModel::setCosmeticFiltering,
+                                onResetAdBlockStats = viewModel::resetAdBlockStats,
                                 onThemeModeChange = viewModel::setThemeMode
                             )
                         }

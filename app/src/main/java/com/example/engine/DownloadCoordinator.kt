@@ -328,6 +328,10 @@ class DownloadCoordinator(
         torrentEngine.setFilePriority(infoHash, fileIndex, download)
     }
 
+    fun enableSequentialTorrent(infoHash: String) {
+        torrentEngine.enableSequentialDownload(infoHash)
+    }
+
     private fun dispatchQueue() {
         scope.launch {
             queueMutex.withLock {

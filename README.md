@@ -32,12 +32,14 @@ To make sure Android **updates your already-installed BoltDM app** (instead of i
 
 ## Features
 
-- **Up to 32× Parallel Multi-Threaded HTTP/HTTPS Engine** — Splits supported files into parallel byte ranges using `OkHttp` and offset-based `RandomAccessFile` writes for instant pause/resume with zero merge delay.
-- **Real BitTorrent & Magnet Support (`libtorrent4j`)** — DHT, PeX, LSD, magnet links, `.torrent` file picker, live piece heatmap grid, swarm telemetry (seeds/peers/ratio), and per-file selective download checkboxes.
-- **Live Speed Telemetry & Sparkline** — Real-time aggregate download/upload graph with tabular monospace speed, ETA, peak speed, and global speed limiter.
+- **Up to 32× Turbo Multi-Threaded HTTP/HTTPS Engine** — High-concurrency `OkHttp` pool (64/host), `TCP_NODELAY`, `FileChannel` positional writes, and **dynamic work-stealing** so fast threads split slow chunks in parallel.
+- **BoltShield Ad, Tracker & Pop-up Blocker** — Built-in O(1) browser shield with 150+ ad/tracker/popup domains, cosmetic CSS/JS banner hiding, per-site whitelist, custom block rules, and live data-saved telemetry.
+- **Real BitTorrent & Magnet Support (`libtorrent4j`)** — 500-peer swarm limit, 8 AIO threads, DHT, PeX, LSD, UPnP/NAT-PMP, magnet tracker boosting, live piece heatmap grid, and per-file selective download checkboxes.
+- **Live Speed Telemetry & Sparkline** — Real-time aggregate download/upload ambient glow deck with tabular monospace speed, ETA, peak speed, and global speed limiter.
 - **Smart Browser & Media Sniffer** — Embedded `WebView` that automatically intercepts downloadable links and detects video, audio, archive, PDF, and magnet URLs on the page.
 - **Clipboard Link Detector** — Automatically offers to grab copied HTTP/HTTPS or `magnet:` links when returning to BoltDM.
 - **Background Foreground Service** — Android 14+ compliant `dataSync` service with live notification progress and **Pause All** control.
+- **Play While Downloading** — Stream HTTP/HTTPS video and audio live while downloading, and auto-enable sequential piece download for in-progress torrents.
 - **Auto-Export to Public Downloads** — Completed files are saved cleanly to `Downloads/BoltDM` via `MediaStore` (zero broad storage permissions required).
 
 ---
@@ -53,3 +55,7 @@ The APK will be generated at:
 ```text
 app/build/outputs/apk/debug/app-debug.apk
 ```
+
+---
+
+**Developed By Er.R.Ranjan**
